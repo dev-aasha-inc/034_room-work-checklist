@@ -4,7 +4,14 @@ import { applyOps, type Op, type Records, toJstIso } from './records'
 import { ALL_ROOMS } from './rooms'
 import { pushOps } from './sync'
 
-const STATE_KEY = 'rwc.state'
+/**
+ * The real job is finished and its records are archived (read-only) on GitHub.
+ * The app is kept as a practice copy: taps stay on this device and are never sent anywhere.
+ */
+export const IS_PRACTICE_MODE = true
+
+const LIVE_STATE_KEY = 'rwc.state'
+const STATE_KEY = IS_PRACTICE_MODE ? 'rwc.practice.state' : LIVE_STATE_KEY
 const TOKEN_KEY = 'rwc.token'
 const RETRY_MS = 15_000
 // Statuses GitHub returns when the token is wrong, expired, or cannot see the records repository.
@@ -37,9 +44,14 @@ export interface RecordsStore {
  * and remove it from the address bar so it is not shared or bookmarked by accident.
  */
 export function adoptTokenFromUrl(): void {
+  if (IS_PRACTICE_MODE) {
+    // The field token and the finished job's local copy are no longer needed on this device.
+    localStorage.removeItem(TOKEN_KEY)
+    localStorage.removeItem(LIVE_STATE_KEY)
+  }
   const match = /^#k=(.+)$/.exec(window.location.hash)
   if (!match) return
-  localStorage.setItem(TOKEN_KEY, decodeURIComponent(match[1]))
+  if (!IS_PRACTICE_MODE) localStorage.setItem(TOKEN_KEY, decodeURIComponent(match[1]))
   window.history.replaceState(null, '', window.location.pathname)
 }
 
@@ -54,7 +66,7 @@ function loadState(): State {
 }
 
 export function useRecords(): RecordsStore {
-  const [token] = useState(() => localStorage.getItem(TOKEN_KEY))
+  const [token] = useState(() => (IS_PRACTICE_MODE ? null : localStorage.getItem(TOKEN_KEY)))
   const [state, setState] = useState(loadState)
   const [status, setStatus] = useState<SyncStatus>(token ? 'syncing' : 'local')
   const stateRef = useRef(state)

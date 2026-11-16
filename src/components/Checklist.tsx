@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import type { Records } from '@/lib/records'
 import { FLOORS, type Room, ROOMS, suiteNumber } from '@/lib/rooms'
-import { type SyncStatus, useRecords } from '@/lib/useRecords'
+import { IS_PRACTICE_MODE, type SyncStatus, useRecords } from '@/lib/useRecords'
 import { cn } from '@/lib/utils'
 
 // After a room is completed, show the result briefly, then slide to the next open room.
@@ -235,7 +235,11 @@ function FloorView({ floor, records, mark }: FloorViewProps) {
 }
 
 const SYNC_VIEW: Record<SyncStatus, { icon: LucideIcon; text: string; className: string }> = {
-  local: { icon: CloudOff, text: 'この端末にだけ保存しています', className: 'text-muted-foreground' },
+  local: {
+    icon: CloudOff,
+    text: IS_PRACTICE_MODE ? '検証用：この端末にだけ保存（本番の記録には残りません）' : 'この端末にだけ保存しています',
+    className: IS_PRACTICE_MODE ? 'text-amber-700' : 'text-muted-foreground',
+  },
   syncing: { icon: CloudUpload, text: '送信中…', className: 'text-muted-foreground' },
   synced: { icon: CloudCheck, text: '保存済み', className: 'text-done' },
   waiting: { icon: CloudOff, text: '電波を待っています。自動で再送します', className: 'text-amber-700' },

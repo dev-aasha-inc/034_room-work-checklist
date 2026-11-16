@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { fetchRemote, GithubError, putRemote } from '@/lib/github'
+import { IS_PRACTICE_MODE } from '@/lib/useRecords'
 
 type Phase = 'idle' | 'checking' | 'ready' | 'failed'
 
@@ -41,6 +42,15 @@ export function Setup() {
     const link = `${window.location.origin}${window.location.pathname}#k=${encodeURIComponent(trimmed)}`
     await navigator.clipboard.writeText(link)
     setIsCopied(true)
+  }
+
+  if (IS_PRACTICE_MODE) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md flex-col gap-2 px-5 py-10">
+        <h1 className="text-2xl font-semibold tracking-tight">記録の受付は終了しました</h1>
+        <p className="text-muted-foreground">いまは検証用です。操作しても記録はこの端末にだけ残り、本番の記録には送られません。</p>
+      </main>
+    )
   }
 
   return (
