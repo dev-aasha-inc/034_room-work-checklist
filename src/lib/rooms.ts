@@ -1,34 +1,43 @@
 import roomsData from '@/data/rooms.json'
 
-export type Task = 'bypass' | 'gr'
+export type Task = 'door' | 'night'
 
+/** One piece of work in one room. A suite has two: the door switch and the night panel. */
 export interface Room {
   floor: string
   room: number
   type: string
   task: Task
-  /** Kept in the data but not shown until the work is confirmed. */
-  onHold?: boolean
-  /** Shown with a warning: the worker must check with the person in charge before starting. */
-  confirmFirst?: boolean
 }
-
-export const CONFIRM_FIRST_LABEL = '作業前に要確認'
 
 export const TASK_LABEL: Record<Task, string> = {
-  bypass: 'バイパス',
-  gr: 'GR（アース）',
+  door: 'ドアSW バイパス',
+  night: 'ナイトパネル＋音対策',
 }
 
-/** Every room in the source list, including the ones on hold. */
-export const ALL_ROOMS = roomsData as Room[]
+/** Short label for the floor grid, where space is tight. */
+export const TASK_SHORT_LABEL: Record<Task, string> = {
+  door: 'ドア',
+  night: 'ナイト',
+}
 
-/** Rooms to work on, in walking order. */
-export const ROOMS = ALL_ROOMS.filter((room) => !room.onHold)
+/** Every piece of work, in walking order. */
+export const ROOMS = roomsData as Room[]
 
 export const FLOORS = [...new Set(ROOMS.map((room) => room.floor))]
+
+/** Identifies one piece of work: the same room can appear once per task. */
+export function itemKey(room: Pick<Room, 'room' | 'task'>): string {
+  return `${room.room}:${room.task}`
+}
 
 /** Five-digit numbers are the second room of a suite: 13308 belongs to suite 3308. */
 export function suiteNumber(room: number): number {
   return room % 10000
+}
+
+/** Position of this piece of work among the room's own, e.g. { index: 1, count: 2 } for the second of two. */
+export function workInRoom(target: Room): { index: number; count: number } {
+  const same = ROOMS.filter((room) => room.room === target.room)
+  return { index: same.findIndex((room) => room.task === target.task) + 1, count: same.length }
 }

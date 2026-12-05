@@ -1,32 +1,38 @@
 import { expect, test } from 'vitest'
-import { ALL_ROOMS, FLOORS, ROOMS, suiteNumber } from './rooms'
+import { FLOORS, itemKey, ROOMS, suiteNumber, workInRoom } from './rooms'
 
-test('lists 96 bypass rooms and 30 grounding rooms', () => {
-  expect(ROOMS.filter((r) => r.task === 'bypass')).toHaveLength(96)
-  expect(ROOMS.filter((r) => r.task === 'gr')).toHaveLength(30)
+test('lists 167 door switch jobs and 28 night panel jobs', () => {
+  expect(ROOMS.filter((r) => r.task === 'door')).toHaveLength(167)
+  expect(ROOMS.filter((r) => r.task === 'night')).toHaveLength(28)
 })
 
-test('hides rooms that are on hold', () => {
-  expect(ROOMS).toEqual(ALL_ROOMS.filter((r) => !r.onHold))
+test('leaves out work that was finished before the job started', () => {
+  expect(ROOMS.filter((r) => r.room === 3608)).toEqual([])
+  expect(ROOMS.filter((r) => [3617, 3621].includes(r.room) && r.task === 'door')).toEqual([])
+  expect(ROOMS.find((r) => r.room === 3617 && r.task === 'night')).toBeDefined()
 })
 
-test('includes the grounding room on 34F that was confirmed after the first release', () => {
-  expect(ROOMS.find((r) => r.room === 13402)).toMatchObject({ floor: '34F', task: 'gr' })
+test('treats 3923 as an S2 suite like every other xx23 room', () => {
+  expect(ROOMS.filter((r) => r.room === 3923).map((r) => r.type)).toEqual(['S2', 'S2'])
 })
 
-test('marks every room on 40F as needing confirmation before the work', () => {
-  const flagged = ROOMS.filter((r) => r.confirmFirst).map((r) => r.room)
-
-  expect(flagged).toEqual([14001, 24001, 4002])
-  expect(ROOMS.filter((r) => r.floor === '40F').map((r) => r.room)).toEqual(flagged)
+test('lists each piece of work once', () => {
+  expect(new Set(ROOMS.map(itemKey)).size).toBe(ROOMS.length)
 })
 
 test('lists floors from the lowest to the highest', () => {
   expect(FLOORS).toEqual(['33F', '34F', '35F', '36F', '37F', '38F', '39F', '40F'])
 })
 
+test('tells which piece of work in a suite this is', () => {
+  const [door, night] = ROOMS.filter((r) => r.room === 3302)
+
+  expect(workInRoom(door)).toEqual({ index: 1, count: 2 })
+  expect(workInRoom(night)).toEqual({ index: 2, count: 2 })
+  expect(workInRoom(ROOMS[0])).toEqual({ index: 1, count: 1 })
+})
+
 test('maps a connected room to the suite it belongs to', () => {
   expect(suiteNumber(13308)).toBe(3308)
-  expect(suiteNumber(24001)).toBe(4001)
   expect(suiteNumber(3301)).toBe(3301)
 })

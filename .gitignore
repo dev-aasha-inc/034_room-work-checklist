@@ -24,3 +24,6 @@ Thumbs.db
 # Local env / logs
 *.local
 *.log
+
+# Daily reports (contain workers' names)
+reports/
