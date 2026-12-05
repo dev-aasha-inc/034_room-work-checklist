@@ -82,8 +82,8 @@ function FloorTabs({ floor, records, onSelect }: FloorTabsProps) {
             aria-current={isCurrent}
             onClick={() => onSelect(f)}
             className={cn(
-              'flex h-12 shrink-0 items-center gap-1.5 rounded-xl border-2 px-3.5 text-lg font-semibold tabular-nums transition-colors active:translate-y-px',
-              isCurrent ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/10 bg-card',
+              'flex h-12 shrink-0 items-center gap-1.5 rounded-xl border px-3.5 text-lg font-semibold tabular-nums transition-colors active:translate-y-px',
+              isCurrent ? 'border-primary bg-primary text-primary-foreground' : 'border-foreground/[0.08] bg-card',
             )}
           >
             {f}
@@ -188,11 +188,11 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
       {/* Blocking is rare, so it sits above the card, away from the big button. The row keeps its height
           when the button is hidden, so the card does not jump while swiping. */}
       <div className="grid shrink-0 grid-cols-2 gap-2 px-5 pt-3">
-        <div className="col-start-2 h-24">
+        <div className="col-start-2 h-20">
           {state === 'open' && !showGrid && (
             <Button
               variant="outline"
-              className="h-24 w-full flex-col gap-1 rounded-2xl text-base text-muted-foreground"
+              className="h-20 w-full flex-col gap-1 rounded-2xl text-base text-muted-foreground"
               onClick={() => {
                 setIsConfirmingUndo(false)
                 setIsBlockSheetOpen(true)
@@ -205,7 +205,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 py-4">
+      <div className="min-h-0 flex-1 py-3">
         {showGrid ? (
           <FloorGrid
             rooms={rooms}
@@ -258,7 +258,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
         {state === 'done' && (
           <Button
             variant={isConfirmingUndo ? 'destructive' : 'outline'}
-            className="h-24 w-full gap-2 rounded-2xl text-xl"
+            className="h-20 w-full gap-2 rounded-2xl text-xl"
             disabled={showGrid}
             onClick={undo}
           >
@@ -270,7 +270,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
           <Button
             variant="outline"
             className={cn(
-              'h-24 w-full gap-2 rounded-2xl text-xl',
+              'h-20 w-full gap-2 rounded-2xl text-xl',
               isConfirmingUndo && 'border-amber-500 bg-amber-100 text-amber-900 hover:bg-amber-100',
             )}
             disabled={showGrid}
@@ -281,7 +281,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
           </Button>
         )}
         {state === 'open' && (
-          <Button className="h-24 w-full gap-2 rounded-2xl text-3xl font-semibold" disabled={showGrid} onClick={complete}>
+          <Button className="h-20 w-full gap-2 rounded-2xl text-3xl font-semibold" disabled={showGrid} onClick={complete}>
             <Check className="size-8" aria-hidden="true" />
             完了にする
           </Button>
