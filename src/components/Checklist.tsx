@@ -281,8 +281,8 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
           </Button>
         )}
         {state === 'open' && (
-          <Button className="h-20 w-full gap-2 rounded-2xl text-3xl font-semibold" disabled={showGrid} onClick={complete}>
-            <Check className="size-8" aria-hidden="true" />
+          <Button className="h-20 w-full gap-2 rounded-2xl text-xl font-semibold" disabled={showGrid} onClick={complete}>
+            <Check className="size-6" aria-hidden="true" />
             完了にする
           </Button>
         )}
