@@ -28,10 +28,10 @@ export function FloorGrid({ rooms, records, index, onSelect }: FloorGridProps) {
                 aria-label={`${suite} ${isSuite ? TASK_SHORT_LABEL[room.task] : ''} ${STATE_LABEL[state]}`}
                 onClick={() => onSelect(i)}
                 className={cn(
-                  'flex h-16 w-full flex-col items-center justify-center rounded-xl border-2 text-lg leading-tight font-semibold tabular-nums transition-colors active:translate-y-px',
-                  state === 'done' && 'border-done bg-done-soft text-done',
-                  state === 'blocked' && 'blocked-hatch border-dashed border-foreground/30 bg-muted text-muted-foreground',
-                  state === 'open' && (isSuite ? 'border-door/40 bg-card' : 'border-foreground/10 bg-card'),
+                  'flex h-16 w-full flex-col items-center justify-center rounded-xl border text-lg leading-tight font-semibold tabular-nums transition-colors active:translate-y-px',
+                  state === 'done' && 'border-done/30 bg-done-soft text-done',
+                  state === 'blocked' && 'blocked-hatch border-dashed border-foreground/25 bg-muted text-muted-foreground',
+                  state === 'open' && (isSuite ? 'border-door/50 bg-card' : 'border-foreground/[0.08] bg-card'),
                   i === index && 'ring-2 ring-primary ring-offset-2 ring-offset-background',
                 )}
               >

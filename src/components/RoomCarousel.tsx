@@ -1,7 +1,7 @@
 import { Check, Lock } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { type Block, type Done, formatJst, formatJstMinutes, type Records } from '@/lib/records'
+import { type Block, type Done, formatJstMinutes, type Records } from '@/lib/records'
 import { itemKey, type Room, suiteNumber, TASK_LABEL, type Task, workInRoom } from '@/lib/rooms'
 import { cn } from '@/lib/utils'
 
@@ -25,10 +25,10 @@ function RoomCard({ room, done, block }: RoomCardProps) {
   return (
     <article
       className={cn(
-        'flex h-full flex-col items-center justify-center gap-3 rounded-[2rem] border-2 px-4 text-center transition-colors',
-        done && 'border-done bg-done-soft',
-        isBlocked && 'blocked-hatch border-dashed border-foreground/30 bg-muted',
-        !done && !isBlocked && 'border-foreground/10 bg-card',
+        'flex h-full flex-col items-center justify-center gap-2 rounded-[2rem] border px-4 text-center transition-colors',
+        done && 'border-done/25 bg-done-soft',
+        isBlocked && 'blocked-hatch border-dashed border-foreground/25 bg-muted',
+        !done && !isBlocked && 'card-lift border-foreground/[0.06] bg-card',
       )}
     >
       {isBlocked ? (
@@ -41,7 +41,7 @@ function RoomCard({ room, done, block }: RoomCardProps) {
       )}
       <p
         className={cn(
-          'text-[5.75rem] leading-none font-semibold tracking-tighter tabular-nums',
+          'text-[clamp(3.25rem,10svh,5.75rem)] leading-none font-semibold tracking-tighter tabular-nums',
           isBlocked && 'text-muted-foreground',
         )}
       >
@@ -51,12 +51,10 @@ function RoomCard({ room, done, block }: RoomCardProps) {
         {suite !== room.room && `（${room.room}）`} {detail}
       </p>
       {done && (
-        <p className="flex flex-col items-center text-lg font-semibold text-done tabular-nums">
-          <span className="flex items-center gap-1.5">
-            <Check className="size-5" aria-hidden="true" />
-            完了 {formatJst(done.doneAt)}
-          </span>
-          <span className="text-base font-normal">{done.by}</span>
+        <p className="flex items-center gap-1.5 text-lg font-semibold text-done tabular-nums">
+          <Check className="size-5" aria-hidden="true" />
+          完了 {formatJstMinutes(done.doneAt)}
+          <span className="font-normal">・ {done.by}</span>
         </p>
       )}
       {isBlocked && block && (

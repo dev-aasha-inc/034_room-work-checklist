@@ -54,8 +54,8 @@ export function BlockSheet({ roomLabel, onBlock, onClose }: BlockSheetProps) {
                 setShowError(false)
               }}
               className={cn(
-                'h-14 rounded-xl border-2 px-4 text-left text-lg transition-colors active:translate-y-px',
-                choice === reason ? 'border-primary bg-primary/5 font-semibold' : 'border-foreground/10',
+                'h-14 rounded-xl border px-4 text-left text-lg transition-colors active:translate-y-px',
+                choice === reason ? 'border-primary bg-primary/5 font-semibold ring-1 ring-primary' : 'border-foreground/[0.08]',
               )}
             >
               {reason}
