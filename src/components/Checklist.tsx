@@ -6,19 +6,28 @@ import {
   CloudOff,
   CloudUpload,
   LayoutGrid,
+  Lock,
+  LockOpen,
   type LucideIcon,
+  MoonStar,
   TriangleAlert,
   Undo2,
+  UserRound,
 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { BlockSheet } from '@/components/BlockSheet'
+import { DayEndedView, DayEndSheet } from '@/components/DayEnd'
 import { FloorGrid } from '@/components/FloorGrid'
 import { RoomCarousel } from '@/components/RoomCarousel'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
-import type { Records } from '@/lib/records'
-import { FLOORS, type Room, ROOMS, suiteNumber } from '@/lib/rooms'
+import { WorkerName } from '@/components/WorkerName'
+import { itemState, type Records, tally } from '@/lib/records'
+import { FLOORS, type Room, ROOMS, suiteNumber, type Task } from '@/lib/rooms'
 import { IS_PRACTICE_MODE, type SyncStatus, useRecords } from '@/lib/useRecords'
+import { useToday } from '@/lib/useToday'
 import { cn } from '@/lib/utils'
+import { loadWorker, saveWorker } from '@/lib/worker'
 
 // After a room is completed, show the result briefly, then slide to the next open room.
 const ADVANCE_DELAY_MS = 350
@@ -31,15 +40,15 @@ function roomsOn(floor: string): Room[] {
   return ROOMS.filter((room) => room.floor === floor)
 }
 
-function countOpen(rooms: Room[], records: Records): number {
-  return rooms.filter((room) => !records[room.room]).length
+function isOpen(room: Room, records: Records): boolean {
+  return itemState(room, records) === 'open'
 }
 
-/** Next room after `from` that is not done yet, wrapping around the floor. -1 when none is left. */
+/** Next piece of work after `from` that can still be done, wrapping around the floor. -1 when none is left. */
 function nextOpenIndex(rooms: Room[], records: Records, from: number): number {
   for (let step = 1; step < rooms.length; step++) {
     const i = (from + step) % rooms.length
-    if (!records[rooms[i].room]) return i
+    if (isOpen(rooms[i], records)) return i
   }
   return -1
 }
@@ -63,7 +72,7 @@ function FloorTabs({ floor, records, onSelect }: FloorTabsProps) {
       className="flex shrink-0 gap-2 overflow-x-auto px-5 pt-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {FLOORS.map((f) => {
-        const open = countOpen(roomsOn(f), records)
+        const { open } = tally(roomsOn(f), records)
         const isCurrent = f === floor
         return (
           <button
@@ -93,20 +102,22 @@ function FloorTabs({ floor, records, onSelect }: FloorTabsProps) {
 interface FloorViewProps {
   floor: string
   records: Records
-  mark: (room: number, done: boolean) => void
+  mark: (room: number, task: Task, done: boolean) => void
+  setBlock: (room: number, reason: string | null) => void
 }
 
-function FloorView({ floor, records, mark }: FloorViewProps) {
+function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
   const rooms = roomsOn(floor)
-  const [index, setIndex] = useState(() => Math.max(0, rooms.findIndex((room) => !records[room.room])))
+  const [index, setIndex] = useState(() => Math.max(0, rooms.findIndex((room) => isOpen(room, records))))
   const [showGrid, setShowGrid] = useState(false)
   const [isConfirmingUndo, setIsConfirmingUndo] = useState(false)
+  const [isBlockSheetOpen, setIsBlockSheetOpen] = useState(false)
   const lockedUntil = useRef(0)
   const advanceTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
 
   const current = rooms[index]
-  const isDone = Boolean(records[current.room])
-  const doneCount = rooms.length - countOpen(rooms, records)
+  const state = itemState(current, records)
+  const floorTally = tally(rooms, records)
   const previous = rooms[index - 1]
   const next = rooms[index + 1]
 
@@ -130,20 +141,30 @@ function FloorView({ floor, records, mark }: FloorViewProps) {
   const complete = () => {
     if (isLocked()) return
     lockedUntil.current = Date.now() + TAP_LOCK_MS
-    mark(current.room, true)
+    mark(current.room, current.task, true)
     const target = nextOpenIndex(rooms, records, index)
     if (target !== -1) advanceTimer.current = setTimeout(() => goTo(target), ADVANCE_DELAY_MS)
   }
 
-  const undo = () => {
+  /** Undo and unblock both take two taps; afterwards the big button turns into "done" in the same spot. */
+  const confirmTwice = (action: () => void) => {
     if (isLocked()) return
     if (!isConfirmingUndo) {
       setIsConfirmingUndo(true)
       return
     }
-    // The big button turns back into "done" in the same spot; a third tap must not re-complete the room.
+    // A third tap must not act on the button that has just taken this one's place.
     lockedUntil.current = Date.now() + TAP_LOCK_MS
-    mark(current.room, false)
+    action()
+    setIsConfirmingUndo(false)
+  }
+
+  const undo = () => confirmTwice(() => mark(current.room, current.task, false))
+  const unblock = () => confirmTwice(() => setBlock(current.room, null))
+
+  const block = (reason: string) => {
+    setBlock(current.room, reason)
+    setIsBlockSheetOpen(false)
     setIsConfirmingUndo(false)
   }
 
@@ -152,15 +173,36 @@ function FloorView({ floor, records, mark }: FloorViewProps) {
       <div className="shrink-0 px-5 pt-3">
         <p className="mb-1.5 flex items-baseline justify-between text-sm text-muted-foreground tabular-nums">
           <span>
-            <span className="text-2xl font-semibold text-foreground">{doneCount}</span> / {rooms.length} 完了
+            <span className="text-2xl font-semibold text-foreground">{floorTally.done}</span> / {floorTally.total} 完了
+            {floorTally.blockedRooms > 0 && ` ・ブロック ${floorTally.blockedRooms}室`}
           </span>
-          {doneCount === rooms.length && <span className="font-semibold text-done">この階は完了</span>}
+          {floorTally.open === 0 && <span className="font-semibold text-done">この階は完了</span>}
         </p>
         <Progress
-          value={(doneCount / rooms.length) * 100}
+          value={floorTally.total === 0 ? 100 : (floorTally.done / floorTally.total) * 100}
           aria-label={`${floor}の進捗`}
           className="**:data-[slot=progress-indicator]:bg-done **:data-[slot=progress-track]:h-2 **:data-[slot=progress-track]:bg-foreground/10"
         />
+      </div>
+
+      {/* Blocking is rare, so it sits above the card, away from the big button. The row keeps its height
+          when the button is hidden, so the card does not jump while swiping. */}
+      <div className="grid shrink-0 grid-cols-2 gap-2 px-5 pt-3">
+        <div className="col-start-2 h-24">
+          {state === 'open' && !showGrid && (
+            <Button
+              variant="outline"
+              className="h-24 w-full flex-col gap-1 rounded-2xl text-base text-muted-foreground"
+              onClick={() => {
+                setIsConfirmingUndo(false)
+                setIsBlockSheetOpen(true)
+              }}
+            >
+              <Lock className="size-5" aria-hidden="true" />
+              この部屋をブロック
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="min-h-0 flex-1 py-4">
@@ -213,7 +255,7 @@ function FloorView({ floor, records, mark }: FloorViewProps) {
       </nav>
 
       <div className="shrink-0 px-5 pt-3">
-        {isDone ? (
+        {state === 'done' && (
           <Button
             variant={isConfirmingUndo ? 'destructive' : 'outline'}
             className="h-24 w-full gap-2 rounded-2xl text-xl"
@@ -223,13 +265,36 @@ function FloorView({ floor, records, mark }: FloorViewProps) {
             <Undo2 className="size-6" aria-hidden="true" />
             {isConfirmingUndo ? 'もう一度押すと取り消し' : '取り消す'}
           </Button>
-        ) : (
+        )}
+        {state === 'blocked' && (
+          <Button
+            variant="outline"
+            className={cn(
+              'h-24 w-full gap-2 rounded-2xl text-xl',
+              isConfirmingUndo && 'border-amber-500 bg-amber-100 text-amber-900 hover:bg-amber-100',
+            )}
+            disabled={showGrid}
+            onClick={unblock}
+          >
+            <LockOpen className="size-6" aria-hidden="true" />
+            {isConfirmingUndo ? 'もう一度押すと解除' : 'ブロックを解除'}
+          </Button>
+        )}
+        {state === 'open' && (
           <Button className="h-24 w-full gap-2 rounded-2xl text-3xl font-semibold" disabled={showGrid} onClick={complete}>
             <Check className="size-8" aria-hidden="true" />
             完了にする
           </Button>
         )}
       </div>
+
+      {isBlockSheetOpen && (
+        <BlockSheet
+          roomLabel={suiteNumber(current.room)}
+          onBlock={block}
+          onClose={() => setIsBlockSheetOpen(false)}
+        />
+      )}
     </>
   )
 }
@@ -268,15 +333,99 @@ function SyncStatusLine({ status, pendingCount }: SyncStatusLineProps) {
   )
 }
 
-export function Checklist() {
-  const { records, status, pendingCount, mark } = useRecords()
-  const [floor, setFloor] = useState(() => FLOORS.find((f) => countOpen(roomsOn(f), records) > 0) ?? FLOORS[0])
+interface WorkerLineProps {
+  worker: string
+  records: Records
+  onChange: () => void
+  /** Absent while the day is already over. */
+  onEndDay?: () => void
+}
+
+function WorkerLine({ worker, records, onChange, onEndDay }: WorkerLineProps) {
+  const overall = tally(ROOMS, records)
+  return (
+    <header className="flex shrink-0 items-center justify-between gap-2 px-5 pt-3 text-sm text-muted-foreground tabular-nums">
+      <div className="flex flex-col">
+        <button type="button" onClick={onChange} className="flex h-8 items-center gap-1.5 text-base text-foreground">
+          <UserRound className="size-4" aria-hidden="true" />
+          {worker}
+          <span className="text-sm text-muted-foreground underline underline-offset-2">変更</span>
+        </button>
+        <span className="text-xs">
+          全体 {overall.done}/{overall.total}
+          {overall.blockedRooms > 0 && ` ・ブロック ${overall.blockedRooms}室`}
+        </span>
+      </div>
+      {onEndDay && (
+        <Button variant="outline" className="h-11 gap-1.5 rounded-xl px-3 text-sm" onClick={onEndDay}>
+          <MoonStar className="size-4" aria-hidden="true" />
+          今日の作業を終える
+        </Button>
+      )}
+    </header>
+  )
+}
+
+interface ChecklistBodyProps {
+  worker: string
+  onChangeWorker: () => void
+}
+
+function ChecklistBody({ worker, onChangeWorker }: ChecklistBodyProps) {
+  const { records, status, pendingCount, mark, setBlock, setDayEnded } = useRecords(worker)
+  const today = useToday()
+  const [floor, setFloor] = useState(() => FLOORS.find((f) => tally(roomsOn(f), records).open > 0) ?? FLOORS[0])
+  const [isDayEndSheetOpen, setIsDayEndSheetOpen] = useState(false)
+  const dayEnd = records.dayEnds[today]
 
   return (
     <main className="mx-auto flex h-dvh max-w-md flex-col">
-      <FloorTabs floor={floor} records={records} onSelect={setFloor} />
-      <FloorView key={floor} floor={floor} records={records} mark={mark} />
+      <WorkerLine
+        worker={worker}
+        records={records}
+        onChange={onChangeWorker}
+        onEndDay={dayEnd ? undefined : () => setIsDayEndSheetOpen(true)}
+      />
+      {dayEnd ? (
+        <DayEndedView records={records} today={today} end={dayEnd} onReopen={() => setDayEnded(today, false)} />
+      ) : (
+        <>
+          <FloorTabs floor={floor} records={records} onSelect={setFloor} />
+          <FloorView key={floor} floor={floor} records={records} mark={mark} setBlock={setBlock} />
+        </>
+      )}
       <SyncStatusLine status={status} pendingCount={pendingCount} />
+      {isDayEndSheetOpen && !dayEnd && (
+        <DayEndSheet
+          records={records}
+          today={today}
+          onEnd={() => {
+            setDayEnded(today, true)
+            setIsDayEndSheetOpen(false)
+          }}
+          onClose={() => setIsDayEndSheetOpen(false)}
+        />
+      )}
     </main>
   )
+}
+
+export function Checklist() {
+  const [worker, setWorker] = useState(loadWorker)
+  const [isEditingWorker, setIsEditingWorker] = useState(false)
+
+  if (!worker || isEditingWorker) {
+    return (
+      <WorkerName
+        initial={worker}
+        onSave={(name) => {
+          saveWorker(name)
+          setWorker(name)
+          setIsEditingWorker(false)
+        }}
+        onCancel={worker ? () => setIsEditingWorker(false) : undefined}
+      />
+    )
+  }
+  return <ChecklistBody worker={worker} onChangeWorker={() => setIsEditingWorker(true)} />
 }

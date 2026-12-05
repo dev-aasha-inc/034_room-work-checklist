@@ -1,6 +1,11 @@
-// Completion records live in a separate private repository. The app only ever touches this one file,
+import job from '@/data/job.json'
+
+// Completion records live in a separate private repository, one per job. The app only ever touches this one file,
 // and the write token is sent nowhere else.
-const RECORDS_URL = 'https://api.github.com/repos/dev-aasha-inc/room-work-records/contents/records.json'
+const RECORDS_URL = `https://api.github.com/repos/${job.recordsRepo}/contents/records.json`
+
+/** Status GitHub returns when the file changed since it was read (another device wrote first). */
+export const CONFLICT_STATUS = 409
 
 export class GithubError extends Error {
   readonly status: number
@@ -32,10 +37,19 @@ export async function fetchRemote(token: string): Promise<RemoteFile> {
   if (typeof file?.sha !== 'string' || typeof file.content !== 'string') {
     throw new Error('Unexpected GitHub response')
   }
-  // The file is ASCII-only (room numbers and timestamps), so atob/btoa are sufficient.
-  return { text: atob(file.content), sha: file.sha }
+  return { text: decodeBase64Utf8(file.content), sha: file.sha }
+}
+
+// Worker names and block reasons are Japanese, so the file is UTF-8, not ASCII: atob/btoa alone would garble it.
+function decodeBase64Utf8(base64: string): string {
+  const binary = atob(base64.replace(/\s/g, ''))
+  return new TextDecoder().decode(Uint8Array.from(binary, (char) => char.charCodeAt(0)))
+}
+
+function encodeBase64Utf8(text: string): string {
+  return btoa(Array.from(new TextEncoder().encode(text), (byte) => String.fromCharCode(byte)).join(''))
 }
 
 export async function putRemote(token: string, text: string, sha: string, message: string): Promise<void> {
-  await request(token, { method: 'PUT', body: JSON.stringify({ message, content: btoa(text), sha }) })
+  await request(token, { method: 'PUT', body: JSON.stringify({ message, content: encodeBase64Utf8(text), sha }) })
 }

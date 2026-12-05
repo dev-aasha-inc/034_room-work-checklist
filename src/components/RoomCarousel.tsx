@@ -1,48 +1,73 @@
-import { Check, TriangleAlert } from 'lucide-react'
+import { Check, Lock } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Badge } from '@/components/ui/badge'
-import { formatJst, type Records } from '@/lib/records'
-import { CONFIRM_FIRST_LABEL, type Room, suiteNumber, TASK_LABEL, type Task } from '@/lib/rooms'
+import { type Block, type Done, formatJst, formatJstMinutes, type Records } from '@/lib/records'
+import { itemKey, type Room, suiteNumber, TASK_LABEL, type Task, workInRoom } from '@/lib/rooms'
 import { cn } from '@/lib/utils'
 
 const TASK_BADGE: Record<Task, string> = {
-  bypass: 'bg-bypass-soft text-bypass',
-  gr: 'bg-gr-soft text-gr',
+  door: 'bg-door-soft text-door',
+  night: 'bg-night-soft text-night',
 }
 
 interface RoomCardProps {
   room: Room
-  doneAt: string | undefined
+  done: Done | undefined
+  block: Block | undefined
 }
 
-function RoomCard({ room, doneAt }: RoomCardProps) {
+function RoomCard({ room, done, block }: RoomCardProps) {
   const suite = suiteNumber(room.room)
+  const { index, count } = workInRoom(room)
+  // Done wins over blocked: finished work stays shown as finished.
+  const isBlocked = Boolean(block) && !done
+  const detail = count > 1 ? `${room.type} ・ ${isBlocked ? 'すべての作業を停止' : `この部屋の作業 ${index}/${count}`}` : room.type
   return (
     <article
       className={cn(
         'flex h-full flex-col items-center justify-center gap-3 rounded-[2rem] border-2 px-4 text-center transition-colors',
-        doneAt ? 'border-done bg-done-soft' : 'border-foreground/10 bg-card',
+        done && 'border-done bg-done-soft',
+        isBlocked && 'blocked-hatch border-dashed border-foreground/30 bg-muted',
+        !done && !isBlocked && 'border-foreground/10 bg-card',
       )}
     >
-      <Badge className={cn('h-9 px-4 text-base', TASK_BADGE[room.task])}>{TASK_LABEL[room.task]}</Badge>
-      {room.confirmFirst && (
-        <p className="flex items-center gap-1.5 rounded-xl bg-amber-100 px-4 py-2 text-xl font-semibold text-amber-900">
-          <TriangleAlert className="size-6" aria-hidden="true" />
-          {CONFIRM_FIRST_LABEL}
-        </p>
-      )}
-      <p className="text-[5.75rem] leading-none font-semibold tracking-tighter tabular-nums">{suite}</p>
-      <p className="text-lg text-muted-foreground tabular-nums">
-        {suite !== room.room && `（${room.room}）`} {room.type}
-      </p>
-      {doneAt ? (
-        <p className="flex items-center gap-1.5 text-lg font-semibold text-done tabular-nums">
-          <Check className="size-5" aria-hidden="true" />
-          完了 {formatJst(doneAt)}
-        </p>
+      {isBlocked ? (
+        <Badge variant="outline" className="h-9 gap-1.5 bg-background px-4 text-base">
+          <Lock className="size-4" aria-hidden="true" />
+          ブロック中
+        </Badge>
       ) : (
-        <p className="text-lg text-muted-foreground">未完了</p>
+        <Badge className={cn('h-9 px-4 text-base', TASK_BADGE[room.task])}>{TASK_LABEL[room.task]}</Badge>
       )}
+      <p
+        className={cn(
+          'text-[5.75rem] leading-none font-semibold tracking-tighter tabular-nums',
+          isBlocked && 'text-muted-foreground',
+        )}
+      >
+        {suite}
+      </p>
+      <p className="text-lg text-muted-foreground tabular-nums">
+        {suite !== room.room && `（${room.room}）`} {detail}
+      </p>
+      {done && (
+        <p className="flex flex-col items-center text-lg font-semibold text-done tabular-nums">
+          <span className="flex items-center gap-1.5">
+            <Check className="size-5" aria-hidden="true" />
+            完了 {formatJst(done.doneAt)}
+          </span>
+          <span className="text-base font-normal">{done.by}</span>
+        </p>
+      )}
+      {isBlocked && block && (
+        <p className="flex flex-col items-center rounded-xl bg-background px-4 py-2">
+          <span className="text-xl font-semibold">{block.reason}</span>
+          <span className="text-sm text-muted-foreground tabular-nums">
+            {formatJstMinutes(block.at)} ・ {block.by}
+          </span>
+        </p>
+      )}
+      {!done && !isBlocked && <p className="text-lg text-muted-foreground">未完了</p>}
     </article>
   )
 }
@@ -89,12 +114,12 @@ export function RoomCarousel({ rooms, records, index, onIndexChange }: RoomCarou
     >
       {rooms.map((room) => (
         <section
-          key={room.room}
+          key={itemKey(room)}
           aria-roledescription="slide"
           aria-label={`${suiteNumber(room.room)} ${TASK_LABEL[room.task]}`}
           className="h-full w-full shrink-0 snap-center snap-always px-5"
         >
-          <RoomCard room={room} doneAt={records[room.room]} />
+          <RoomCard room={room} done={records.done[itemKey(room)]} block={records.blocks[room.room]} />
         </section>
       ))}
     </div>
