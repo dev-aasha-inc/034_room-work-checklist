@@ -1,8 +1,7 @@
+import { useMessages } from '@/lib/i18n'
 import { itemState, type Records } from '@/lib/records'
-import { itemKey, type Room, suiteNumber, TASK_SHORT_LABEL, workInRoom } from '@/lib/rooms'
+import { itemKey, type Room, suiteNumber, workInRoom } from '@/lib/rooms'
 import { cn } from '@/lib/utils'
-
-const STATE_LABEL = { done: '完了', blocked: 'ブロック中', open: '未完了' } as const
 
 interface FloorGridProps {
   rooms: Room[]
@@ -13,6 +12,8 @@ interface FloorGridProps {
 
 /** Every piece of work on the floor at a glance; tap one to jump to it. */
 export function FloorGrid({ rooms, records, index, onSelect }: FloorGridProps) {
+  const t = useMessages()
+  const stateLabel = { done: t.statusDone, blocked: t.statusBlocked, open: t.statusOpen }
   return (
     <div className="flex h-full flex-col gap-3 px-5">
       <ul className="grid min-h-0 flex-1 grid-cols-4 content-start gap-2 overflow-y-auto p-1">
@@ -25,7 +26,7 @@ export function FloorGrid({ rooms, records, index, onSelect }: FloorGridProps) {
               <button
                 type="button"
                 aria-current={i === index}
-                aria-label={`${suite} ${isSuite ? TASK_SHORT_LABEL[room.task] : ''} ${STATE_LABEL[state]}`}
+                aria-label={`${suite} ${isSuite ? t.taskShort[room.task] : ''} ${stateLabel[state]}`}
                 onClick={() => onSelect(i)}
                 className={cn(
                   'flex h-16 w-full flex-col items-center justify-center rounded-xl border text-lg leading-tight font-semibold tabular-nums transition-colors active:translate-y-px',
@@ -36,16 +37,16 @@ export function FloorGrid({ rooms, records, index, onSelect }: FloorGridProps) {
                 )}
               >
                 {suite}
-                {isSuite && <span className="text-xs font-normal">{TASK_SHORT_LABEL[room.task]}</span>}
+                {isSuite && <span className="text-xs font-normal">{t.taskShort[room.task]}</span>}
               </button>
             </li>
           )
         })}
       </ul>
       <p className="flex flex-wrap justify-center gap-x-4 text-sm text-muted-foreground">
-        <span className="text-done">■ 完了</span>
-        <span>斜線 = ブロック中</span>
-        <span className="text-door">色枠 = スイート</span>
+        <span className="text-done">{t.legendDone}</span>
+        <span>{t.legendBlocked}</span>
+        <span className="text-door">{t.legendSuite}</span>
       </p>
     </div>
   )

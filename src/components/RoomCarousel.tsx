@@ -1,8 +1,9 @@
 import { Check, Lock } from 'lucide-react'
 import { useLayoutEffect, useRef } from 'react'
 import { Badge } from '@/components/ui/badge'
+import { useMessages } from '@/lib/i18n'
 import { type Block, type Done, formatJstMinutes, type Records } from '@/lib/records'
-import { itemKey, type Room, suiteNumber, TASK_LABEL, type Task, workInRoom } from '@/lib/rooms'
+import { itemKey, type Room, suiteNumber, type Task, workInRoom } from '@/lib/rooms'
 import { cn } from '@/lib/utils'
 
 const TASK_BADGE: Record<Task, string> = {
@@ -17,11 +18,12 @@ interface RoomCardProps {
 }
 
 function RoomCard({ room, done, block }: RoomCardProps) {
+  const t = useMessages()
   const suite = suiteNumber(room.room)
   const { index, count } = workInRoom(room)
   // Done wins over blocked: finished work stays shown as finished.
   const isBlocked = Boolean(block) && !done
-  const detail = count > 1 ? `${room.type} ・ ${isBlocked ? 'すべての作業を停止' : `この部屋の作業 ${index}/${count}`}` : room.type
+  const detail = count > 1 ? `${room.type} ・ ${isBlocked ? t.allWorkStopped : t.workInRoom(index, count)}` : room.type
   return (
     <article
       className={cn(
@@ -34,10 +36,10 @@ function RoomCard({ room, done, block }: RoomCardProps) {
       {isBlocked ? (
         <Badge variant="outline" className="h-9 gap-1.5 bg-background px-4 text-base">
           <Lock className="size-4" aria-hidden="true" />
-          ブロック中
+          {t.statusBlocked}
         </Badge>
       ) : (
-        <Badge className={cn('h-9 px-4 text-base', TASK_BADGE[room.task])}>{TASK_LABEL[room.task]}</Badge>
+        <Badge className={cn('h-9 px-4 text-base', TASK_BADGE[room.task])}>{t.task[room.task]}</Badge>
       )}
       <p
         className={cn(
@@ -53,19 +55,19 @@ function RoomCard({ room, done, block }: RoomCardProps) {
       {done && (
         <p className="flex items-center gap-1.5 text-lg font-semibold text-done tabular-nums">
           <Check className="size-5" aria-hidden="true" />
-          完了 {formatJstMinutes(done.doneAt)}
+          {t.statusDone} {formatJstMinutes(done.doneAt)}
           <span className="font-normal">・ {done.by}</span>
         </p>
       )}
       {isBlocked && block && (
         <p className="flex flex-col items-center rounded-xl bg-background px-4 py-2">
-          <span className="text-xl font-semibold">{block.reason}</span>
+          <span className="text-xl font-semibold">{t.blockReason(block.reason)}</span>
           <span className="text-sm text-muted-foreground tabular-nums">
             {formatJstMinutes(block.at)} ・ {block.by}
           </span>
         </p>
       )}
-      {!done && !isBlocked && <p className="text-lg text-muted-foreground">未完了</p>}
+      {!done && !isBlocked && <p className="text-lg text-muted-foreground">{t.statusOpen}</p>}
     </article>
   )
 }
@@ -79,6 +81,7 @@ interface RoomCarouselProps {
 
 /** One room per screen; swipe sideways to move between rooms. */
 export function RoomCarousel({ rooms, records, index, onIndexChange }: RoomCarouselProps) {
+  const t = useMessages()
   const scroller = useRef<HTMLDivElement>(null)
   const isFirstRender = useRef(true)
 
@@ -114,7 +117,7 @@ export function RoomCarousel({ rooms, records, index, onIndexChange }: RoomCarou
         <section
           key={itemKey(room)}
           aria-roledescription="slide"
-          aria-label={`${suiteNumber(room.room)} ${TASK_LABEL[room.task]}`}
+          aria-label={`${suiteNumber(room.room)} ${t.task[room.task]}`}
           className="h-full w-full shrink-0 snap-center snap-always px-5"
         >
           <RoomCard room={room} done={records.done[itemKey(room)]} block={records.blocks[room.room]} />

@@ -10,17 +10,6 @@ export interface Room {
   task: Task
 }
 
-export const TASK_LABEL: Record<Task, string> = {
-  door: 'ドアSW バイパス',
-  night: 'ナイトパネル＋音対策',
-}
-
-/** Short label for the floor grid, where space is tight. */
-export const TASK_SHORT_LABEL: Record<Task, string> = {
-  door: 'ドア',
-  night: 'ナイト',
-}
-
 /** Every piece of work, in walking order. */
 export const ROOMS = roomsData as Room[]
 
