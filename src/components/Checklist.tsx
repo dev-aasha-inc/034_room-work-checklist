@@ -357,7 +357,11 @@ function WorkerLine({ worker, records, onChange, onEndDay }: WorkerLineProps) {
         </span>
       </div>
       {onEndDay && (
-        <Button variant="outline" className="h-11 gap-1.5 rounded-xl px-3 text-sm" onClick={onEndDay}>
+        <Button
+          variant="outline"
+          className="h-11 gap-1.5 rounded-xl border-destructive px-3 text-sm text-destructive hover:bg-destructive/5 hover:text-destructive"
+          onClick={onEndDay}
+        >
           <MoonStar className="size-4" aria-hidden="true" />
           今日の作業を終える
         </Button>
