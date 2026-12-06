@@ -2,10 +2,11 @@ import { Lock } from 'lucide-react'
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { BLOCK_REASONS, useMessages } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
-const BLOCK_REASONS = ['長期滞在', '客室使用中', 'ホテルの指示'] as const
-const OTHER = 'その他'
+// The choice for a reason typed by hand; never stored itself.
+const OTHER = 'other'
 const MAX_REASON_LENGTH = 40
 
 interface BlockSheetProps {
@@ -16,6 +17,7 @@ interface BlockSheetProps {
 
 /** Asks why a room is blocked. A sheet over the bottom of the screen, within reach of the thumb. */
 export function BlockSheet({ roomLabel, onBlock, onClose }: BlockSheetProps) {
+  const t = useMessages()
   const [choice, setChoice] = useState<string>(BLOCK_REASONS[0])
   const [other, setOther] = useState('')
   const [showError, setShowError] = useState(false)
@@ -40,7 +42,7 @@ export function BlockSheet({ roomLabel, onBlock, onClose }: BlockSheetProps) {
       >
         <h2 id="block-title" className="flex items-center gap-2 text-xl font-semibold tabular-nums">
           <Lock className="size-5" aria-hidden="true" />
-          {roomLabel} をブロックする理由
+          {t.blockTitle(roomLabel)}
         </h2>
         <div role="radiogroup" aria-labelledby="block-title" className="flex flex-col gap-2">
           {[...BLOCK_REASONS, OTHER].map((reason) => (
@@ -58,14 +60,14 @@ export function BlockSheet({ roomLabel, onBlock, onClose }: BlockSheetProps) {
                 choice === reason ? 'border-primary bg-primary/5 font-semibold ring-1 ring-primary' : 'border-foreground/[0.08]',
               )}
             >
-              {reason}
+              {reason === OTHER ? t.blockOther : t.blockReason(reason)}
             </button>
           ))}
         </div>
         {choice === OTHER && (
           <Input
-            aria-label="その他の理由"
-            placeholder="理由を入力"
+            aria-label={t.blockOtherLabel}
+            placeholder={t.blockOtherPlaceholder}
             maxLength={MAX_REASON_LENGTH}
             className="h-12 text-lg"
             value={other}
@@ -78,15 +80,15 @@ export function BlockSheet({ roomLabel, onBlock, onClose }: BlockSheetProps) {
         )}
         {showError && (
           <p role="alert" className="text-sm text-destructive">
-            理由を入力してください
+            {t.blockError}
           </p>
         )}
         <div className="grid grid-cols-2 gap-2 pt-1">
           <Button variant="outline" className="h-14 text-lg" onClick={onClose}>
-            やめる
+            {t.cancel}
           </Button>
           <Button className="h-14 text-lg" onClick={submit}>
-            ブロックする
+            {t.blockSubmit}
           </Button>
         </div>
       </div>

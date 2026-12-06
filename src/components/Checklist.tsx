@@ -22,6 +22,7 @@ import { RoomCarousel } from '@/components/RoomCarousel'
 import { Button } from '@/components/ui/button'
 import { Progress } from '@/components/ui/progress'
 import { WorkerName } from '@/components/WorkerName'
+import { LangContext, type Lang, loadLang, type Messages, saveLang, useMessages } from '@/lib/i18n'
 import { itemState, type Records, tally } from '@/lib/records'
 import { FLOORS, type Room, ROOMS, suiteNumber, type Task } from '@/lib/rooms'
 import { IS_PRACTICE_MODE, type SyncStatus, useRecords } from '@/lib/useRecords'
@@ -60,6 +61,7 @@ interface FloorTabsProps {
 }
 
 function FloorTabs({ floor, records, onSelect }: FloorTabsProps) {
+  const t = useMessages()
   const current = useRef<HTMLButtonElement>(null)
 
   useEffect(() => {
@@ -68,7 +70,7 @@ function FloorTabs({ floor, records, onSelect }: FloorTabsProps) {
 
   return (
     <nav
-      aria-label="階の切り替え"
+      aria-label={t.floorNav}
       className="flex shrink-0 gap-2 overflow-x-auto px-5 pt-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
     >
       {FLOORS.map((f) => {
@@ -88,9 +90,9 @@ function FloorTabs({ floor, records, onSelect }: FloorTabsProps) {
           >
             {f}
             {open === 0 ? (
-              <Check className={cn('size-4', !isCurrent && 'text-done')} aria-label="完了" />
+              <Check className={cn('size-4', !isCurrent && 'text-done')} aria-label={t.floorDone} />
             ) : (
-              <span className="text-xs font-normal opacity-70">残{open}</span>
+              <span className="text-xs font-normal opacity-70">{t.remaining(open)}</span>
             )}
           </button>
         )
@@ -107,6 +109,7 @@ interface FloorViewProps {
 }
 
 function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
+  const t = useMessages()
   const rooms = roomsOn(floor)
   const [index, setIndex] = useState(() => Math.max(0, rooms.findIndex((room) => isOpen(room, records))))
   const [showGrid, setShowGrid] = useState(false)
@@ -173,14 +176,15 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
       <div className="shrink-0 px-5 pt-3">
         <p className="mb-1.5 flex items-baseline justify-between text-sm text-muted-foreground tabular-nums">
           <span>
-            <span className="text-2xl font-semibold text-foreground">{floorTally.done}</span> / {floorTally.total} 完了
-            {floorTally.blockedRooms > 0 && ` ・ブロック ${floorTally.blockedRooms}室`}
+            <span className="text-2xl font-semibold text-foreground">{floorTally.done}</span>
+            {t.doneOf(floorTally.total)}
+            {floorTally.blockedRooms > 0 && t.blockedRooms(floorTally.blockedRooms)}
           </span>
-          {floorTally.open === 0 && <span className="font-semibold text-done">この階は完了</span>}
+          {floorTally.open === 0 && <span className="font-semibold text-done">{t.floorFinished}</span>}
         </p>
         <Progress
           value={floorTally.total === 0 ? 100 : (floorTally.done / floorTally.total) * 100}
-          aria-label={`${floor}の進捗`}
+          aria-label={t.floorProgress(floor)}
           className="**:data-[slot=progress-indicator]:bg-done **:data-[slot=progress-track]:h-2 **:data-[slot=progress-track]:bg-foreground/10"
         />
       </div>
@@ -199,7 +203,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
               }}
             >
               <Lock className="size-5" aria-hidden="true" />
-              この部屋をブロック
+              {t.blockThisRoom}
             </Button>
           )}
         </div>
@@ -221,14 +225,14 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
         )}
       </div>
 
-      <nav aria-label="部屋の移動" className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-5">
+      <nav aria-label={t.roomNav} className="grid shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-5">
         <Button
           variant="ghost"
           className="h-12 justify-start px-2 text-lg tabular-nums"
           disabled={showGrid || !previous}
           onClick={() => goTo(index - 1)}
         >
-          <ChevronLeft className="size-6" aria-label="前の部屋" />
+          <ChevronLeft className="size-6" aria-label={t.previousRoom} />
           {previous && suiteNumber(previous.room)}
         </Button>
         <Button
@@ -241,7 +245,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
           }}
         >
           <LayoutGrid className="size-5" aria-hidden="true" />
-          {showGrid ? '閉じる' : `一覧 ${index + 1}/${rooms.length}`}
+          {showGrid ? t.close : t.list(index + 1, rooms.length)}
         </Button>
         <Button
           variant="ghost"
@@ -250,7 +254,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
           onClick={() => goTo(index + 1)}
         >
           {next && suiteNumber(next.room)}
-          <ChevronRight className="size-6" aria-label="次の部屋" />
+          <ChevronRight className="size-6" aria-label={t.nextRoom} />
         </Button>
       </nav>
 
@@ -263,7 +267,7 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
             onClick={undo}
           >
             <Undo2 className="size-6" aria-hidden="true" />
-            {isConfirmingUndo ? 'もう一度押すと取り消し' : '取り消す'}
+            {isConfirmingUndo ? t.undoConfirm : t.undo}
           </Button>
         )}
         {state === 'blocked' && (
@@ -277,13 +281,13 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
             onClick={unblock}
           >
             <LockOpen className="size-6" aria-hidden="true" />
-            {isConfirmingUndo ? 'もう一度押すと解除' : 'ブロックを解除'}
+            {isConfirmingUndo ? t.unblockConfirm : t.unblock}
           </Button>
         )}
         {state === 'open' && (
           <Button className="h-20 w-full gap-2 rounded-2xl text-xl font-semibold" disabled={showGrid} onClick={complete}>
             <Check className="size-6" aria-hidden="true" />
-            完了にする
+            {t.complete}
           </Button>
         )}
       </div>
@@ -299,16 +303,16 @@ function FloorView({ floor, records, mark, setBlock }: FloorViewProps) {
   )
 }
 
-const SYNC_VIEW: Record<SyncStatus, { icon: LucideIcon; text: string; className: string }> = {
+const SYNC_VIEW: Record<SyncStatus, { icon: LucideIcon; text: (t: Messages) => string; className: string }> = {
   local: {
     icon: CloudOff,
-    text: IS_PRACTICE_MODE ? '検証用：この端末にだけ保存（本番の記録には残りません）' : 'この端末にだけ保存しています',
+    text: (t) => (IS_PRACTICE_MODE ? t.syncLocalPractice : t.syncLocal),
     className: IS_PRACTICE_MODE ? 'text-amber-700' : 'text-muted-foreground',
   },
-  syncing: { icon: CloudUpload, text: '送信中…', className: 'text-muted-foreground' },
-  synced: { icon: CloudCheck, text: '保存済み', className: 'text-done' },
-  waiting: { icon: CloudOff, text: '電波を待っています。自動で再送します', className: 'text-amber-700' },
-  rejected: { icon: TriangleAlert, text: '保存できません。管理者に連絡してください', className: 'text-destructive' },
+  syncing: { icon: CloudUpload, text: (t) => t.syncing, className: 'text-muted-foreground' },
+  synced: { icon: CloudCheck, text: (t) => t.synced, className: 'text-done' },
+  waiting: { icon: CloudOff, text: (t) => t.syncWaiting, className: 'text-amber-700' },
+  rejected: { icon: TriangleAlert, text: (t) => t.syncRejected, className: 'text-destructive' },
 }
 
 interface SyncStatusLineProps {
@@ -317,6 +321,7 @@ interface SyncStatusLineProps {
 }
 
 function SyncStatusLine({ status, pendingCount }: SyncStatusLineProps) {
+  const t = useMessages()
   const { icon: Icon, text, className } = SYNC_VIEW[status]
   return (
     <p
@@ -327,8 +332,8 @@ function SyncStatusLine({ status, pendingCount }: SyncStatusLineProps) {
       )}
     >
       <Icon className="size-4" aria-hidden="true" />
-      {text}
-      {status !== 'local' && pendingCount > 0 && `（未送信 ${pendingCount} 件）`}
+      {text(t)}
+      {status !== 'local' && pendingCount > 0 && t.unsent(pendingCount)}
     </p>
   )
 }
@@ -342,6 +347,7 @@ interface WorkerLineProps {
 }
 
 function WorkerLine({ worker, records, onChange, onEndDay }: WorkerLineProps) {
+  const t = useMessages()
   const overall = tally(ROOMS, records)
   return (
     <header className="flex shrink-0 items-center justify-between gap-2 px-5 pt-3 text-sm text-muted-foreground tabular-nums">
@@ -349,11 +355,11 @@ function WorkerLine({ worker, records, onChange, onEndDay }: WorkerLineProps) {
         <button type="button" onClick={onChange} className="flex h-8 items-center gap-1.5 text-base text-foreground">
           <UserRound className="size-4" aria-hidden="true" />
           {worker}
-          <span className="text-sm text-muted-foreground underline underline-offset-2">変更</span>
+          <span className="text-sm text-muted-foreground underline underline-offset-2">{t.change}</span>
         </button>
         <span className="text-xs">
-          全体 {overall.done}/{overall.total}
-          {overall.blockedRooms > 0 && ` ・ブロック ${overall.blockedRooms}室`}
+          {t.overall(overall.done, overall.total)}
+          {overall.blockedRooms > 0 && t.blockedRooms(overall.blockedRooms)}
         </span>
       </div>
       {onEndDay && (
@@ -363,7 +369,7 @@ function WorkerLine({ worker, records, onChange, onEndDay }: WorkerLineProps) {
           onClick={onEndDay}
         >
           <MoonStar className="size-4" aria-hidden="true" />
-          今日の作業を終える
+          {t.endDayButton}
         </Button>
       )}
     </header>
@@ -416,20 +422,34 @@ function ChecklistBody({ worker, onChangeWorker }: ChecklistBodyProps) {
 
 export function Checklist() {
   const [worker, setWorker] = useState(loadWorker)
+  // Phones set up before English was offered have a name but no language: they keep Japanese.
+  const [lang, setLang] = useState<Lang | null>(loadLang)
   const [isEditingWorker, setIsEditingWorker] = useState(false)
+  const screenLang = lang ?? 'ja'
+
+  useEffect(() => {
+    document.documentElement.lang = screenLang
+  }, [screenLang])
 
   if (!worker || isEditingWorker) {
     return (
       <WorkerName
         initial={worker}
-        onSave={(name) => {
+        initialLang={worker ? screenLang : lang}
+        onSave={(name, chosen) => {
           saveWorker(name)
+          saveLang(chosen)
           setWorker(name)
+          setLang(chosen)
           setIsEditingWorker(false)
         }}
         onCancel={worker ? () => setIsEditingWorker(false) : undefined}
       />
     )
   }
-  return <ChecklistBody worker={worker} onChangeWorker={() => setIsEditingWorker(true)} />
+  return (
+    <LangContext value={screenLang}>
+      <ChecklistBody worker={worker} onChangeWorker={() => setIsEditingWorker(true)} />
+    </LangContext>
+  )
 }
