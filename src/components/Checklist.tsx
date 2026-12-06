@@ -422,7 +422,8 @@ function ChecklistBody({ worker, onChangeWorker }: ChecklistBodyProps) {
 
 export function Checklist() {
   const [worker, setWorker] = useState(loadWorker)
-  // Phones set up before English was offered have a name but no language: they keep Japanese.
+  // Phones set up before English was offered have a name but no language: they too start from the
+  // language choice, with their name filled in.
   const [lang, setLang] = useState<Lang | null>(loadLang)
   const [isEditingWorker, setIsEditingWorker] = useState(false)
   const screenLang = lang ?? 'ja'
@@ -431,11 +432,11 @@ export function Checklist() {
     document.documentElement.lang = screenLang
   }, [screenLang])
 
-  if (!worker || isEditingWorker) {
+  if (!worker || !lang || isEditingWorker) {
     return (
       <WorkerName
         initial={worker}
-        initialLang={worker ? screenLang : lang}
+        initialLang={lang}
         onSave={(name, chosen) => {
           saveWorker(name)
           saveLang(chosen)
@@ -443,7 +444,7 @@ export function Checklist() {
           setLang(chosen)
           setIsEditingWorker(false)
         }}
-        onCancel={worker ? () => setIsEditingWorker(false) : undefined}
+        onCancel={worker && lang ? () => setIsEditingWorker(false) : undefined}
       />
     )
   }
