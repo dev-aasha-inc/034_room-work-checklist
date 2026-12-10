@@ -31,8 +31,8 @@ const BLOCK_REASON_EN: Record<string, string> = {
 }
 
 const ja = {
-  task: { door: 'ドアSW バイパス', night: 'ナイトパネル＋音対策' } as Record<Task, string>,
-  taskShort: { door: 'ドア', night: 'ナイト' } as Record<Task, string>,
+  task: { door: 'ドアSW バイパス', sensor: '人感センサー 消音対策', np: 'ナイトパネル 反応遅延対策' } as Record<Task, string>,
+  taskShort: { door: 'ドア', sensor: '人感', np: 'NP' } as Record<Task, string>,
   blockReason: (reason: string) => reason,
 
   // Worker name and language
@@ -119,8 +119,8 @@ const ja = {
 export type Messages = typeof ja
 
 const en: Messages = {
-  task: { door: 'Door switch bypass', night: 'Night panel + noise fix' },
-  taskShort: { door: 'Door', night: 'Night' },
+  task: { door: 'Door switch bypass', sensor: 'Motion sensor noise fix', np: 'Night panel delay fix' },
+  taskShort: { door: 'Door', sensor: 'Sensor', np: 'NP' },
   blockReason: (reason: string) => BLOCK_REASON_EN[reason] ?? reason,
 
   nameTitle: 'Your name',

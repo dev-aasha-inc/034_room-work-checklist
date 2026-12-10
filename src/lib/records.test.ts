@@ -19,7 +19,8 @@ import type { Room } from './rooms'
 const ROOMS: Room[] = [
   { floor: '33F', room: 3301, type: 'ST3', task: 'door' },
   { floor: '33F', room: 3302, type: 'S2', task: 'door' },
-  { floor: '33F', room: 3302, type: 'S2', task: 'night' },
+  { floor: '33F', room: 3302, type: 'S2', task: 'sensor' },
+  { floor: '33F', room: 3302, type: 'S2', task: 'np' },
   { floor: '33F', room: 3303, type: 'SK2', task: 'door' },
 ]
 const AKITA = { doneAt: '2026-12-07T10:00:00+09:00', by: '秋田' }
@@ -34,14 +35,14 @@ describe('applyOps', () => {
     expect(result.done).toEqual({ '3301:door': AKITA })
   })
 
-  test('keeps the two pieces of work in a suite apart', () => {
+  test('keeps the pieces of work in a suite apart', () => {
     const result = applyOps(EMPTY_RECORDS, [
       { kind: 'done', room: 3302, task: 'door', done: AKITA },
-      { kind: 'done', room: 3302, task: 'night', done: FURUDATE },
+      { kind: 'done', room: 3302, task: 'np', done: FURUDATE },
       { kind: 'done', room: 3302, task: 'door', done: null },
     ])
 
-    expect(result.done).toEqual({ '3302:night': FURUDATE })
+    expect(result.done).toEqual({ '3302:np': FURUDATE })
   })
 
   test('applies ops in order so a redo after an undo keeps the later time', () => {
@@ -121,7 +122,7 @@ describe('formatJst', () => {
 
 describe('serializeRecords / parseRecords', () => {
   const records: Records = {
-    done: { '3303:door': FURUDATE, '3302:night': AKITA },
+    done: { '3303:door': FURUDATE, '3302:np': AKITA },
     blocks: { 3302: LONG_STAY },
     dayEnds: { '2026-12-07': DAY_END },
   }
@@ -132,7 +133,7 @@ describe('serializeRecords / parseRecords', () => {
     expect(file).toEqual({
       updatedAt: '2026-12-07T10:05:01+09:00',
       records: [
-        { room: 3302, task: 'night', ...AKITA },
+        { room: 3302, task: 'np', ...AKITA },
         { room: 3303, task: 'door', ...FURUDATE },
       ],
       blocks: [{ room: 3302, ...LONG_STAY }],
@@ -153,6 +154,12 @@ describe('serializeRecords / parseRecords', () => {
     const text = serializeRecords(records, ROOMS, '2026-12-07T10:05:01+09:00')
 
     expect(parseRecords(text)).toEqual(records)
+  })
+
+  test('reads an old night record as both the motion sensor and the night panel', () => {
+    const text = JSON.stringify({ records: [{ room: 3323, task: 'night', ...AKITA }] })
+
+    expect(parseRecords(text).done).toEqual({ '3323:sensor': AKITA, '3323:np': AKITA })
   })
 
   test('reads a fresh file that has no blocks yet', () => {

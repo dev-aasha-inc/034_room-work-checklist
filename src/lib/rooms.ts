@@ -1,8 +1,8 @@
 import roomsData from '@/data/rooms.json'
 
-export type Task = 'door' | 'night'
+export type Task = 'door' | 'sensor' | 'np'
 
-/** One piece of work in one room. A suite has two: the door switch and the night panel. */
+/** One piece of work in one room. A suite has three: the door switch, the motion sensor and the night panel. */
 export interface Room {
   floor: string
   room: number

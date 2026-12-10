@@ -22,8 +22,11 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 ROOT = Path(__file__).resolve().parent.parent
 # The site name stays out of this public repository: it lives in a git-ignored file (*.local).
 SITE_FILE = ROOT / "site.local"
-TASK_LABEL = {"door": "ドアSW バイパス", "night": "ナイトパネル＋音対策"}
-TASK_SCOPE = {"door": "全室", "night": "スイート"}
+TASK_LABEL = {"door": "ドアSW バイパス", "sensor": "人感センサー 消音対策", "np": "ナイトパネル 反応遅延対策"}
+TASK_SCOPE = {"door": "全室", "sensor": "スイート", "np": "スイート"}
+TASK_MARK = {"sensor": "（人感）", "np": "（NP）"}
+# "night" once covered both the motion sensor and the night panel; it now stands for both pieces of work.
+NIGHT_SPLIT = ("sensor", "np")
 WEEKDAYS = "月火水木金土日"
 
 FONT = "Meiryo UI"
@@ -60,7 +63,8 @@ class Report:
     def __init__(self, rooms: list[dict], data: dict, target: str):
         self.rooms = rooms
         self.target = target
-        self.done = {f"{r['room']}:{r['task']}": r for r in data.get("records", [])}
+        self.done = {f"{r['room']}:{task}": {**r, "task": task} for r in data.get("records", [])
+                     for task in (NIGHT_SPLIT if r["task"] == "night" else (r["task"],))}
         self.blocks = {b["room"]: b for b in data.get("blocks", [])}
         self.day_ends = {d["date"]: d for d in data.get("dayEnds", [])}
         work_dates = {r["doneAt"][:10] for r in self.done.values()} | set(self.day_ends)
@@ -119,7 +123,7 @@ def summary_sheet(ws, rep: Report, site: str) -> None:
 
     ws["A1"] = f"作業報告書（{rep.day_number}日目）"
     ws["A1"].font = Font(name=FONT, size=16, bold=True)
-    ws["A2"] = "GRMS 是正作業　ドアSW バイパス／ナイトパネル＋音対策"
+    ws["A2"] = "GRMS 是正作業　ドアSW バイパス／人感センサー 消音対策／ナイトパネル 反応遅延対策"
     ws["A2"].font = Font(name=FONT, size=10, color="595959")
     end = rep.day_ends.get(t)
     meta = [("作業日", long_day_label(t)), ("現場", site or "（現場名）"),
@@ -138,7 +142,7 @@ def summary_sheet(ws, rep: Report, site: str) -> None:
                   f"{overall['blocked_rooms']}室"]])
 
     by_task = []
-    for task in ("door", "night"):
+    for task in ("door", "sensor", "np"):
         rooms = [r for r in rep.rooms if r["task"] == task]
         tl = rep.tally(rooms, t)
         by_task.append([f"{TASK_LABEL[task]}（{TASK_SCOPE[task]}）", sum(1 for r, _ in today if r["task"] == task),
@@ -148,9 +152,9 @@ def summary_sheet(ws, rep: Report, site: str) -> None:
     row = heading(ws, row, "本日完了した部屋")
     per_floor = defaultdict(list)
     for r, _ in today:
-        per_floor[r["floor"]].append(str(r["room"]) + ("（ナイト）" if r["task"] == "night" else ""))
+        per_floor[r["floor"]].append(str(r["room"]) + TASK_MARK.get(r["task"], ""))
     floor_rows = [[f, len(v), "、".join(v)] for f, v in sorted(per_floor.items())] or [["なし", 0, ""]]
-    end_row = table(ws, row, ["階", "件数", "部屋（（ナイト）＝ナイトパネル＋音対策、ほかはドアSW バイパス）"], floor_rows)
+    end_row = table(ws, row, ["階", "件数", "部屋（（人感）＝人感センサー、（NP）＝ナイトパネル、ほかはドアSW）"], floor_rows)
     for r in range(row, end_row - 1):
         ws.merge_cells(start_row=r, start_column=3, end_row=r, end_column=6)
         ws.row_dimensions[r].height = 15 if r == row else 15 * max(1, len(ws.cell(r, 3).value or "") // 34 + 1)
