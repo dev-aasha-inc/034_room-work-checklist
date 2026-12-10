@@ -113,6 +113,9 @@ export function serializeRecords(records: Records, rooms: Room[], updatedAt: str
   return `${JSON.stringify({ updatedAt, records: [...listed, ...unlisted], blocks, dayEnds }, null, 2)}\n`
 }
 
+const LEGACY_NIGHT_TASK = 'night'
+const NIGHT_SPLIT: Task[] = ['sensor', 'np']
+
 function isString(value: unknown): value is string {
   return typeof value === 'string'
 }
@@ -126,11 +129,14 @@ export function parseRecords(text: string): Records {
   if (!Array.isArray(blocks) || !Array.isArray(dayEnds)) throw new Error('Unexpected blocks or day ends format')
 
   const done = Object.fromEntries(
-    file.records.map((entry: Record<string, unknown> | null) => {
+    file.records.flatMap((entry: Record<string, unknown> | null) => {
       if (typeof entry?.room !== 'number' || !isString(entry.task) || !isString(entry.doneAt) || !isString(entry.by)) {
         throw new Error('Unexpected record entry')
       }
-      return [`${entry.room}:${entry.task}`, { doneAt: entry.doneAt, by: entry.by }]
+      const value = { doneAt: entry.doneAt, by: entry.by }
+      // "night" once covered both the motion sensor and the night panel; it now stands for both pieces of work.
+      const tasks = entry.task === LEGACY_NIGHT_TASK ? NIGHT_SPLIT : [entry.task]
+      return tasks.map((task) => [`${entry.room}:${task}`, value])
     }),
   )
   const blockMap = Object.fromEntries(

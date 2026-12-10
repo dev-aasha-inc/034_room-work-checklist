@@ -8,7 +8,8 @@ import { cn } from '@/lib/utils'
 
 const TASK_BADGE: Record<Task, string> = {
   door: 'bg-door-soft text-door',
-  night: 'bg-night-soft text-night',
+  sensor: 'bg-night-soft text-night',
+  np: 'bg-night-soft text-night',
 }
 
 interface RoomCardProps {
