@@ -409,8 +409,8 @@ function ChecklistBody({ worker, onChangeWorker }: ChecklistBodyProps) {
         <DayEndSheet
           records={records}
           today={today}
-          onEnd={() => {
-            setDayEnded(today, true)
+          onEnd={(note) => {
+            setDayEnded(today, true, note)
             setIsDayEndSheetOpen(false)
           }}
           onClose={() => setIsDayEndSheetOpen(false)}

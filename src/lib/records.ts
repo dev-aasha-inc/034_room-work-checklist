@@ -17,6 +17,8 @@ export interface Block {
 export interface DayEnd {
   at: string
   by: string
+  /** Anything else done that day, such as a check the hotel asked for. Goes into the daily report. */
+  note?: string
 }
 
 export interface Records {
@@ -152,7 +154,8 @@ export function parseRecords(text: string): Records {
       if (!isString(entry?.date) || !isString(entry.at) || !isString(entry.by)) {
         throw new Error('Unexpected day end entry')
       }
-      return [entry.date, { at: entry.at, by: entry.by }]
+      if (entry.note !== undefined && !isString(entry.note)) throw new Error('Unexpected day end note')
+      return [entry.date, { at: entry.at, by: entry.by, ...(entry.note ? { note: entry.note } : {}) }]
     }),
   )
   return { done, blocks: blockMap, dayEnds: dayEndMap }

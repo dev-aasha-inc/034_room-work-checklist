@@ -7,6 +7,7 @@ import { ROOMS } from '@/lib/rooms'
 import { cn } from '@/lib/utils'
 
 const REOPEN_CONFIRM_MS = 5000
+const MAX_NOTE_LENGTH = 500
 // Ignore taps for a moment after the screen changes, so a double tap cannot end and reopen at once.
 const TAP_LOCK_MS = 900
 
@@ -46,7 +47,7 @@ function DaySummary({ records, today }: DaySummaryProps) {
 interface DayEndSheetProps {
   records: Records
   today: string
-  onEnd: () => void
+  onEnd: (note: string) => void
   onClose: () => void
 }
 
@@ -54,6 +55,7 @@ interface DayEndSheetProps {
 export function DayEndSheet({ records, today, onEnd, onClose }: DayEndSheetProps) {
   const t = useMessages()
   const [guideBefore, guideEmphasis, guideAfter] = t.endDayGuide
+  const [note, setNote] = useState('')
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/40" onClick={onClose}>
       <div
@@ -73,11 +75,23 @@ export function DayEndSheet({ records, today, onEnd, onClose }: DayEndSheetProps
           {guideAfter}
         </p>
         <DaySummary records={records} today={today} />
+        <label className="flex flex-col gap-1.5">
+          <span className="text-base font-semibold">{t.dayNoteLabel}</span>
+          <textarea
+            value={note}
+            onChange={(event) => setNote(event.target.value)}
+            maxLength={MAX_NOTE_LENGTH}
+            rows={3}
+            placeholder={t.dayNotePlaceholder}
+            className="w-full resize-none rounded-xl border border-input bg-card px-3 py-2 text-base leading-relaxed outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          />
+          <span className="text-sm text-muted-foreground">{t.dayNoteHint}</span>
+        </label>
         <div className="grid grid-cols-2 gap-2 pt-1">
           <Button variant="outline" className="h-14 text-lg" onClick={onClose}>
             {t.cancel}
           </Button>
-          <Button className="h-14 text-lg" onClick={onEnd}>
+          <Button className="h-14 text-lg" onClick={() => onEnd(note)}>
             {t.endDaySubmit}
           </Button>
         </div>
@@ -125,6 +139,12 @@ export function DayEndedView({ records, today, end, onReopen }: DayEndedViewProp
           </p>
         </div>
         <DaySummary records={records} today={today} />
+        {end.note && (
+          <div className="rounded-xl bg-muted px-4 py-3">
+            <p className="text-sm text-muted-foreground">{t.dayNoteTitle}</p>
+            <p className="text-base leading-relaxed break-words whitespace-pre-wrap">{end.note}</p>
+          </div>
+        )}
         <p className="text-center text-lg">{t.thanks}</p>
       </div>
       <Button
