@@ -198,7 +198,7 @@ def summary_sheet(ws, rep: Report, site: str) -> None:
     row = table(ws, row, ["日", "完了", "累計"], trend)
 
     row = heading(ws, row, "特記事項")
-    ws.cell(row, 1, "なし")
+    ws.cell(row, 1, (end or {}).get("note") or "なし")
     ws.merge_cells(start_row=row, start_column=1, end_row=row + 2, end_column=6)
     ws.cell(row, 1).alignment = Alignment(vertical="top", wrap_text=True)
     ws.cell(row, 1).font = Font(name=FONT, size=10)

@@ -45,7 +45,7 @@ export interface RecordsStore {
   /** Pass a reason to block the room, or null to unblock it. */
   setBlock: (room: number, reason: string | null) => void
   /** Declares the given Japan date's work over, or (ended = false) takes that back. */
-  setDayEnded: (date: string, ended: boolean) => void
+  setDayEnded: (date: string, ended: boolean, note?: string) => void
 }
 
 /**
@@ -152,8 +152,10 @@ export function useRecords(worker: string): RecordsStore {
   )
 
   const setDayEnded = useCallback(
-    (date: string, ended: boolean) => {
-      push({ kind: 'dayEnd', date, end: ended ? { at: toJstIso(new Date()), by: worker } : null })
+    (date: string, ended: boolean, note = '') => {
+      const text = note.trim()
+      const end = { at: toJstIso(new Date()), by: worker, ...(text ? { note: text } : {}) }
+      push({ kind: 'dayEnd', date, end: ended ? end : null })
     },
     [push, worker],
   )

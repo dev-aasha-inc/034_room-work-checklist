@@ -162,6 +162,12 @@ describe('serializeRecords / parseRecords', () => {
     expect(parseRecords(text).done).toEqual({ '3323:sensor': AKITA, '3323:np': AKITA })
   })
 
+  test('keeps the note written when the day was ended', () => {
+    const noted: Records = { ...records, dayEnds: { '2026-12-07': { ...DAY_END, note: '3512 照明確認' } } }
+
+    expect(parseRecords(serializeRecords(noted, ROOMS, '2026-12-07T18:00:00+09:00'))).toEqual(noted)
+  })
+
   test('reads a fresh file that has no blocks yet', () => {
     expect(parseRecords('{"updatedAt": null, "records": []}')).toEqual(EMPTY_RECORDS)
   })
@@ -172,6 +178,9 @@ describe('serializeRecords / parseRecords', () => {
     expect(() => parseRecords('{"records": [{"room": 3301, "task": "door", "doneAt": "x"}]}')).toThrow()
     expect(() => parseRecords('{"records": [], "blocks": [{"room": 3302}]}')).toThrow()
     expect(() => parseRecords('{"records": [], "dayEnds": [{"date": "2026-12-07"}]}')).toThrow()
+    expect(() =>
+      parseRecords('{"records": [], "dayEnds": [{"date": "2026-12-07", "at": "x", "by": "y", "note": 1}]}'),
+    ).toThrow()
   })
 })
 
